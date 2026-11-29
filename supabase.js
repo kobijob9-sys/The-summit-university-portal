@@ -1,6 +1,6 @@
 
-const SUPABASE_URL = "https://ifbarirvnntkhuuooxbt.supabase.co/rest/v1/";
-const SUPABASE_PUBLISHABLE_KEY = "https://ifbarirvnntkhuuooxbt.supabase.co/rest/v1/";
+const SUPABASE_URL = "https://ifbarirvnntkhuuooxbt.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "https://ifbarirvnntkhuuooxbt.supabase.co";
 
 const summitDB = window.supabase.createClient(
     SUPABASE_URL,
