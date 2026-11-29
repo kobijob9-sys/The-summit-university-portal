@@ -1,6 +1,6 @@
 
-const SUPABASE_URL = "https://ifbarirvnntkhuuooxbt.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY = "https://ifbarirvnntkhuuooxbt.supabase.co";
+const SUPABASE_URL = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlmYmFyaXJ2bm50a2h1dW9veGJ0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5MzY3MDUsImV4cCI6MjExMTUxMjcwNX0.-Hhjv-9CAWlXQ-1i_KrVLNE1K_nLLKMEM6ZRxbB2Nd8";
+const SUPABASE_PUBLISHABLE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlmYmFyaXJ2bm50a2h1dW9veGJ0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5MzY3MDUsImV4cCI6MjExMTUxMjcwNX0.-Hhjv-9CAWlXQ-1i_KrVLNE1K_nLLKMEM6ZRxbB2Nd8";
 
 const summitDB = window.supabase.createClient(
     SUPABASE_URL,
