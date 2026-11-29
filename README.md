@@ -97,6 +97,7 @@ $("loginForm").addEventListener("submit",e=>{e.preventDefault();currentRole=$("r
 $("nav").addEventListener("click",e=>{const b=e.target.closest("button[data-page]");if(b)go(b.dataset.page)});
 $("logout").addEventListener("click",()=>{$("app").classList.add("hidden");$("loginScreen").classList.remove("hidden");$("password").value=""});
 $("menuBtn").addEventListener("click",()=>$("sidebar").classList.toggle("open"));
-</script>
+</script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase.js"></script>
 </body>
 </html>
