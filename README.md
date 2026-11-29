@@ -23,14 +23,86 @@
  </div>
  <div class="login-card-wrap"><div class="login-card">
   <div class="brand" style="color:var(--navy);margin-bottom:38px"><div class="crest" style="background:var(--navy);color:var(--gold)">S</div><div>SUMMIT UNIVERSITY</div></div>
-  <h2>Welcome back</h2><p class="muted">Sign in to access your university portal.</p>
-  <form id="loginForm">
-   <div class="field"><label for="studentId">University ID</label><input id="studentId" placeholder="e.g. SU/2024/001" value="SU/2024/001" required></div>
-   <div class="field"><label for="role">Portal access</label><select id="role"><option>Student</option><option>Lecturer</option><option>Administrator</option></select></div>
-   <div class="field"><label for="password">Password</label><input id="password" type="password" placeholder="Enter any demo password" value="summit123" required></div>
-   <button class="btn block" type="submit">Sign in to portal →</button>
-  </form>
-  <div class="demo-note"><strong>Demo access</strong><br>This is a front-end prototype. Use the pre-filled details and select any role to explore sample screens. No real account or payment is processed.</div>
+  
+<h2 id="authTitle">Welcome back</h2>
+<p class="muted" id="authDescription">Sign in to access your university portal.</p>
+
+<!-- LOGIN FORM -->
+<form id="loginForm">
+    <div class="field">
+        <label for="loginEmail">University Email</label>
+        <input id="loginEmail" type="email"
+               placeholder="Enter your university email" required>
+    </div>
+
+    <div class="field">
+        <label for="loginPassword">Password</label>
+        <input id="loginPassword" type="password"
+               placeholder="Enter your password" required>
+    </div>
+
+    <button class="btn block" type="submit">
+        Sign in to portal →
+    </button>
+</form>
+
+<!-- STUDENT REGISTRATION FORM -->
+<form id="signupForm" class="hidden">
+    <div class="field">
+        <label for="signupName">Full name</label>
+        <input id="signupName" type="text"
+               placeholder="Enter your full name" required>
+    </div>
+
+    <div class="field">
+        <label for="admissionNumber">Admission number</label>
+        <input id="admissionNumber" type="text"
+               placeholder="SUM/2026/001" required>
+    </div>
+
+    <div class="field">
+        <label for="signupEmail">University email</label>
+        <input id="signupEmail" type="email"
+               placeholder="Enter your registered email" required>
+    </div>
+
+    <div class="field">
+        <label for="signupPassword">Create password</label>
+        <input id="signupPassword" type="password"
+               placeholder="At least 8 characters"
+               minlength="8" required>
+    </div>
+
+    <button class="btn block gold" type="submit">
+        Create student account →
+    </button>
+</form>
+
+<div id="authMessage" class="demo-note hidden"
+     role="status" aria-live="polite"></div>
+
+<p style="margin-top:20px;text-align:center">
+    <span id="registerPrompt">
+        New student?
+        <button type="button" class="link" id="showRegister">
+            Create an account
+        </button>
+    </span>
+
+    <span id="loginPrompt" class="hidden">
+        Already registered?
+        <button type="button" class="link" id="showLogin">
+            Sign in
+        </button>
+    </span>
+</p>
+
+<div class="demo-note">
+    <strong>Summit University Secure Portal</strong><br>
+    Student registration and authentication are managed through
+    the university's secure authentication system.
+</div>
+
  </div></div>
 </section>
 <div id="app" class="app hidden">
@@ -93,9 +165,196 @@ function profilePage(){return `<h1 class="page-title">My profile</h1><p class="p
 function render(){const pages={dashboard,courses:coursesPage,results:resultsPage,timetable:timetablePage,fees:feesPage,library:libraryPage,announcements:announcementsPage,profile:profilePage};$("pageContent").innerHTML=pages[currentPage]();}
 function toggleCourse(i){courses[i].status=courses[i].status==="Registered"?"Available":"Registered";render()}
 function filterBooks(){const q=$("bookSearch").value.toLowerCase();document.querySelectorAll("#bookRows tr").forEach(r=>r.style.display=r.dataset.search.includes(q)?"":"none")}
-$("loginForm").addEventListener("submit",e=>{e.preventDefault();currentRole=$("role").value;const id=$("studentId").value.trim();student.id=id||student.id;const roleName=currentRole==="Student"?"Jordan Kamau":currentRole==="Lecturer"?"Dr. Alex Mwangi":"Portal Administrator";student.name=roleName;$("topAvatar").textContent=roleName.split(" ").map(x=>x[0]).join("").slice(0,2).toUpperCase();$("loginScreen").classList.add("hidden");$("app").classList.remove("hidden");go("dashboard")});
-$("nav").addEventListener("click",e=>{const b=e.target.closest("button[data-page]");if(b)go(b.dataset.page)});
-$("logout").addEventListener("click",()=>{$("app").classList.add("hidden");$("loginScreen").classList.remove("hidden");$("password").value=""});
+
+// Display authentication messages
+function showAuthMessage(message, isError = false) {
+    const box = $("authMessage");
+    box.textContent = message;
+    box.classList.remove("hidden");
+    box.style.background = isError ? "#fbeaea" : "#e7f5ee";
+    box.style.color = isError ? "#a33d3d" : "#16784f";
+}
+
+// Switch between login and registration
+function setAuthMode(mode) {
+    const registering = mode === "register";
+
+    $("loginForm").classList.toggle("hidden", registering);
+    $("signupForm").classList.toggle("hidden", !registering);
+
+    $("registerPrompt").classList.toggle("hidden", registering);
+    $("loginPrompt").classList.toggle("hidden", !registering);
+
+    $("authTitle").textContent =
+        registering ? "Create your account" : "Welcome back";
+
+    $("authDescription").textContent =
+        registering
+        ? "Register using your official admission details."
+        : "Sign in to access your university portal.";
+
+    $("authMessage").classList.add("hidden");
+}
+
+$("showRegister").addEventListener("click", () => {
+    setAuthMode("register");
+});
+
+$("showLogin").addEventListener("click", () => {
+    setAuthMode("login");
+});
+
+// STUDENT REGISTRATION
+$("signupForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+
+    const fullName = $("signupName").value.trim();
+    const admissionNumber = $("admissionNumber").value.trim();
+    const email = $("signupEmail").value.trim();
+    const password = $("signupPassword").value;
+
+    const button = $("signupForm").querySelector("button[type=submit]");
+    button.disabled = true;
+    button.textContent = "Creating account...";
+
+    try {
+        const { data, error } = await summitDB.auth.signUp({
+            email,
+            password,
+            options: {
+                data: {
+                    full_name: fullName,
+                    admission_number: admissionNumber
+                }
+            }
+        });
+
+        if (error) throw error;
+
+        if (data.session) {
+            const { error: claimError } = await summitDB.rpc(
+                "claim_student_admission",
+                { p_admission_number: admissionNumber }
+            );
+
+            if (claimError) {
+                await summitDB.auth.signOut();
+                throw claimError;
+            }
+
+            await summitDB.auth.signOut();
+        }
+
+        $("signupForm").reset();
+        setAuthMode("login");
+
+        showAuthMessage(
+            data.session
+                ? "Registration successful! You can now sign in."
+                : "Account created. Check your email to confirm your address, then sign in."
+        );
+
+    } catch (error) {
+        showAuthMessage(error.message, true);
+    } finally {
+        button.disabled = false;
+        button.textContent = "Create student account →";
+    }
+});
+
+// REAL SUPABASE LOGIN
+$("loginForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+
+    const email = $("loginEmail").value.trim();
+    const password = $("loginPassword").value;
+
+    const button = $("loginForm").querySelector("button[type=submit]");
+    button.disabled = true;
+    button.textContent = "Signing in...";
+
+    try {
+        const { data, error } = await summitDB.auth.signInWithPassword({
+            email,
+            password
+        });
+
+        if (error) throw error;
+
+        const user = data.user;
+
+        // Retrieve the user's database role
+        const { data: portalRole, error: roleError } =
+            await summitDB.rpc("current_portal_role");
+
+        if (roleError) throw roleError;
+
+        if (!["student", "lecturer", "admin"].includes(portalRole)) {
+            throw new Error("Your portal role is not authorised.");
+        }
+
+        // Verify student admission before allowing access
+        if (portalRole === "student") {
+            const admissionNumber =
+                user.user_metadata?.admission_number;
+
+            if (!admissionNumber) {
+                throw new Error(
+                    "Admission number is missing. Contact the University Registrar."
+                );
+            }
+
+            const { error: claimError } = await summitDB.rpc(
+                "claim_student_admission",
+                { p_admission_number: admissionNumber }
+            );
+
+            if (claimError) throw claimError;
+        }
+
+        // Load authenticated identity
+        student.name =
+            user.user_metadata?.full_name || user.email;
+
+        student.email = user.email;
+
+        student.id =
+            user.user_metadata?.admission_number || user.id;
+
+        currentRole = portalRole;
+
+        $("topAvatar").textContent =
+            student.name.split(" ")
+                .map(x => x[0])
+                .join("")
+                .slice(0, 2)
+                .toUpperCase();
+
+        $("loginScreen").classList.add("hidden");
+        $("app").classList.remove("hidden");
+
+        go("dashboard");
+
+    } catch (error) {
+        await summitDB.auth.signOut();
+        showAuthMessage(error.message, true);
+    } finally {
+        button.disabled = false;
+        button.textContent = "Sign in to portal →";
+    }
+});
+// LOGOUT
+$("logout").addEventListener("click", async () => {
+    await summitDB.auth.signOut();
+
+    $("app").classList.add("hidden");
+    $("loginScreen").classList.remove("hidden");
+
+    $("loginForm").reset();
+    $("signupForm").reset();
+
+    setAuthMode("login");
+});
 $("menuBtn").addEventListener("click",()=>$("sidebar").classList.toggle("open"));
 </script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase.js"></script>
