@@ -141,11 +141,11 @@ const schedule=[
  ["Wednesday","10:00","Web Technologies","Computer Lab 1"],["Thursday","08:00","Information Policy","Room C03"],["Friday","11:00","Knowledge Management","Room B11"]
 ];
 const books=[["Introduction to Information Science","A. Reynolds","Available"],["Database System Concepts","A. Silberschatz","Available"],["Research Methods in the Social Sciences","C. Dawson","On loan"],["Digital Libraries: Principles and Practice","S. Chowdhury","Available"],["Web Technologies and Applications","J. Patel","Available"]];
-let currentRole="Student", currentPage="dashboard";
+let currentRole="student", currentPage="dashboard";
 const $=id=>document.getElementById(id);
 function go(page){currentPage=page;document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===page));$("crumb").textContent=({dashboard:"Dashboard",courses:"Course registration",results:"Academic results",timetable:"Class timetable",fees:"Fees & payments",library:"University library",announcements:"Announcements",profile:"My profile"}[page]||page);render();$("sidebar").classList.remove("open");}
 function stat(label,num,symbol,sub=""){return `<div class="card"><div class="stat"><div><div class="label">${label}</div><div class="number">${num}</div>${sub?`<div class="muted" style="font-size:11px">${sub}</div>`:""}</div><div class="symbol">${symbol}</div></div></div>`}
-function dashboard(){return `<div class="welcome"><div><h1>Good morning, ${student.name.split(" ")[0]} 👋</h1><p>Here is your academic overview for Semester 1, 2026/2027.</p></div><span class="pill green">● Student account active</span></div>
+function dashboard(){const roleLabel=({student:"Student",lecturer:"Lecturer",admin:"Administrator"}[currentRole]||"User");return `<div class="welcome"><div><h1>Good morning, ${student.name.split(" ")[0]} 👋</h1><p>Here is your academic overview for Semester 1, 2026/2027.</p></div><span class="pill green">● ${roleLabel} account active</span></div><div class="notice">Demonstration portal: the academic figures and records displayed below are sample data, not live university records. Role-specific permissions and live database pages must be configured separately.</div>
 <div class="grid stats">${stat("Registered units","5","▤","15 credit hours")}${stat("Current GPA","3.65","★","Good academic standing")}${stat("Fee balance","KSh 12,500","▣","Statement updated today")}${stat("Library books","1","▧","Currently on loan")}</div>
 <div class="grid two"><div class="card"><div class="card-head"><h3>My registered courses</h3><button class="link" onclick="go('courses')">View all →</button></div>${courses.filter(c=>c.status==="Registered").slice(0,4).map(c=>`<div class="course-row"><div><div class="course-name">${c.name}</div><div class="course-meta">${c.code} · ${c.credits} credit hours</div></div><span class="pill green">Registered</span></div>`).join("")}</div>
 <div class="card"><div class="card-head"><h3>Latest announcements</h3><button class="link" onclick="go('announcements')">See all →</button></div><div class="announcement"><strong>Semester registration is open</strong><small>Academic Registrar · 26 Nov 2026</small></div><div class="announcement"><strong>Library orientation programme</strong><small>University Library · 24 Nov 2026</small></div><div class="announcement"><strong>Examination preparation guidelines</strong><small>Academic Affairs · 20 Nov 2026</small></div></div></div>
@@ -221,7 +221,7 @@ $("showLogin").addEventListener("click", () => setAuthMode("login"));
 // Returns to the login screen and clears signed-in state (safe to call repeatedly)
 function backToLogin() {
     Object.assign(student, demoStudent);
-    currentRole = "Student";
+    currentRole = "student";
     currentPage = "dashboard";
     $("sidebar").classList.remove("open");
     $("app").classList.add("hidden");
@@ -232,29 +232,32 @@ function backToLogin() {
 }
 
 // Confirms the signed-in user is a student with a valid admission claim
-async function verifyStudent(user) {
+async function verifyPortalUser(user) {
     requireDB();
 
-    const { data: portalRole, error: roleError } = await summitDB.rpc("current_portal_role");
+    const { data: portalRole, error: roleError } =
+        await summitDB.rpc("current_portal_role");
+
     if (roleError) throw roleError;
 
-    if (portalRole !== "student") {
-        throw new Error(
-            ["lecturer", "admin"].includes(portalRole)
-                ? "This portal is for students only. Lecturer and administrator accounts are not supported here."
-                : "Your portal role is not authorised."
-        );
+    if (!["student", "lecturer", "admin"].includes(portalRole)) {
+        throw new Error("Your portal role is not authorised. Contact the University Administrator.");
     }
 
-    const admissionNumber = user.user_metadata?.admission_number;
-    if (!admissionNumber) {
-        throw new Error("Admission number is missing. Contact the University Registrar.");
-    }
+    // Only student accounts need an admission-registry claim.
+    if (portalRole === "student") {
+        const admissionNumber = user.user_metadata?.admission_number;
 
-    const { error: claimError } = await summitDB.rpc("claim_student_admission", {
-        p_admission_number: admissionNumber
-    });
-    if (claimError) throw claimError;
+        if (!admissionNumber) {
+            throw new Error("Admission number is missing. Contact the University Registrar.");
+        }
+
+        const { error: claimError } = await summitDB.rpc("claim_student_admission", {
+            p_admission_number: admissionNumber
+        });
+
+        if (claimError) throw claimError;
+    }
 
     return portalRole;
 }
@@ -351,7 +354,7 @@ $("loginForm").addEventListener("submit", async (e) => {
         const { data, error } = await summitDB.auth.signInWithPassword({ email, password });
         if (error) throw error;
 
-        const role = await verifyStudent(data.user);
+        const role = await verifyPortalUser(data.user);
 
         $("authMessage").classList.add("hidden");
         $("loginPassword").value = "";
@@ -402,7 +405,7 @@ document.querySelectorAll("#nav button").forEach(b => b.addEventListener("click"
 
         const { data } = await summitDB.auth.getSession();
         if (data && data.session) {
-            const role = await verifyStudent(data.session.user);
+            const role = await verifyPortalUser(data.session.user);
             enterPortal(data.session.user, role);
         }
     } catch (error) {
